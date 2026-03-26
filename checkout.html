@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | GTM Mockup Store</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="main.js"></script>
+    <style>
+        .step { display: none; }
+        .step.active { display: block; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="index.html" class="logo">TOBACCO PREMIUM</a>
+        <a href="cart.html" class="cart-icon">🛒 <span id="cart-count">0</span></a>
+    </header>
+    <main>
+        <h1>Checkout</h1>
+        <br>
+        
+        <div id="step-shipping" class="step active">
+            <h2>1. Shipping Information</h2>
+            <div class="checkout-form">
+                <input type="text" id="ship-name" placeholder="Full Name" value="John Doe">
+                <input type="text" id="ship-address" placeholder="Address" value="123 Main St">
+                <select id="ship-tier">
+                    <option value="Standard">Standard Shipping ($5.00)</option>
+                    <option value="Express">Express Shipping ($15.00)</option>
+                </select>
+                <button class="btn" onclick="submitShipping()">Continue to Payment</button>
+            </div>
+        </div>
+
+        <div id="step-payment" class="step">
+            <h2>2. Payment Information</h2>
+            <div class="checkout-form">
+                <select id="pay-method">
+                    <option value="Credit Card">Credit Card</option>
+                    <option value="PayPal">PayPal</option>
+                </select>
+                <input type="text" placeholder="Card Number" value="1234 5678 9101 1121">
+                <input type="text" placeholder="MM/YY" value="12/25">
+                <button class="btn" onclick="submitPayment()">Place Order</button>
+            </div>
+        </div>
+    </main>
+    <script>
+        const cart = getCart();
+        if (cart.length === 0) window.location.href = 'index.html';
+        
+        const value = getCartTotal(cart);
+        const items = formatGa4Items(cart);
+
+        function submitShipping() {
+            const tier = document.getElementById('ship-tier').value;
+            
+            dataLayer.push({ ecommerce: null });
+            dataLayer.push({
+                event: "add_shipping_info",
+                ecommerce: {
+                    currency: "USD",
+                    value: value,
+                    shipping_tier: tier,
+                    items: items
+                }
+            });
+            
+            document.getElementById('step-shipping').classList.remove('active');
+            document.getElementById('step-payment').classList.add('active');
+        }
+
+        function submitPayment() {
+            const method = document.getElementById('pay-method').value;
+            
+            dataLayer.push({ ecommerce: null });
+            dataLayer.push({
+                event: "add_payment_info",
+                ecommerce: {
+                    currency: "USD",
+                    value: value,
+                    payment_type: method,
+                    items: items
+                }
+            });
+
+            // Calculate tax and shipping for pass to success page
+            const shipCost = document.getElementById('ship-tier').value === 'Express' ? 15 : 5;
+            const tax = value * 0.1; // 10% tax
+            const total = value + shipCost + tax;
+            
+            sessionStorage.setItem('order_total', total.toFixed(2));
+            sessionStorage.setItem('order_tax', tax.toFixed(2));
+            sessionStorage.setItem('order_shipping', shipCost.toFixed(2));
+
+            setTimeout(() => { window.location.href = 'success.html'; }, 300);
+        }
+    </script>
+</body>
+</html>

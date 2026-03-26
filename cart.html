@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart | GTM Mockup Store</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header>
+        <a href="index.html" class="logo">TOBACCO PREMIUM</a>
+        <a href="cart.html" class="cart-icon">🛒 <span id="cart-count">0</span></a>
+    </header>
+    <main>
+        <h1>Your Shopping Cart</h1>
+        <br>
+        <div id="cart-items" class="cart-list"></div>
+        <div id="cart-summary" style="display:none; text-align:right">
+            <h2>Total: $<span id="cart-total">0.00</span></h2>
+            <br>
+            <button class="btn" onclick="beginCheckout()">Proceed to Checkout</button>
+        </div>
+    </main>
+    <script>
+        const cart = getCart();
+        const container = document.getElementById('cart-items');
+        const summary = document.getElementById('cart-summary');
+
+        window.addEventListener('load', () => {
+            if (cart.length === 0) {
+                container.innerHTML = "<p>Your cart is empty.</p>";
+                return;
+            }
+            summary.style.display = "block";
+            
+            // Render cart
+            cart.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'cart-item';
+                el.innerHTML = `
+                    <div>
+                        <h3>${item.name}</h3>
+                        <p>$${item.price.toFixed(2)} x ${item.quantity}</p>
+                    </div>
+                    <button class="btn btn-danger" style="padding:0.5rem" onclick="removeFromCart('${item.id}')">Remove</button>
+                `;
+                container.appendChild(el);
+            });
+            document.getElementById('cart-total').innerText = getCartTotal(cart).toFixed(2);
+
+            // Track view_cart
+            dataLayer.push({ ecommerce: null });
+            dataLayer.push({
+                event: "view_cart",
+                ecommerce: {
+                    currency: "USD",
+                    value: getCartTotal(cart),
+                    items: formatGa4Items(cart)
+                }
+            });
+        });
+
+        function removeFromCart(id) {
+            let currentCart = getCart();
+            let itemToRemove = currentCart.find(i => i.id === id);
+            
+            if (itemToRemove) {
+                dataLayer.push({ ecommerce: null });
+                dataLayer.push({
+                    event: "remove_from_cart",
+                    ecommerce: {
+                        currency: "USD",
+                        value: itemToRemove.price * itemToRemove.quantity,
+                        items: [{
+                            item_id: itemToRemove.id,
+                            item_name: itemToRemove.name,
+                            item_brand: itemToRemove.brand,
+                            item_category: itemToRemove.category,
+                            price: itemToRemove.price,
+                            quantity: itemToRemove.quantity
+                        }]
+                    }
+                });
+            }
+
+            let newCart = currentCart.filter(i => i.id !== id);
+            saveCart(newCart);
+            setTimeout(() => { location.reload(); }, 100);
+        }
+
+        function beginCheckout() {
+            dataLayer.push({ ecommerce: null });
+            dataLayer.push({
+                event: "begin_checkout",
+                ecommerce: {
+                    currency: "USD",
+                    value: getCartTotal(cart),
+                    items: formatGa4Items(cart)
+                }
+            });
+            setTimeout(() => { window.location.href = 'checkout.html'; }, 200);
+        }
+    </script>
+</body>
+</html>

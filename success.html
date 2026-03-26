@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Complete | GTM Mockup Store</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header>
+        <a href="index.html" class="logo">TOBACCO PREMIUM</a>
+        <a href="cart.html" class="cart-icon">🛒 <span id="cart-count">0</span></a>
+    </header>
+    <main style="text-align: center; margin-top: 5rem;">
+        <h1 style="color:var(--accent); font-size: 3rem;">Thank You!</h1>
+        <p>Your order has been placed successfully.</p>
+        <p>Order ID: <strong id="order-id"></strong></p>
+        <br>
+        <a href="index.html" class="btn">Return to Store</a>
+    </main>
+    <script>
+        const cart = getCart();
+        if (cart.length > 0) {
+            const transaction_id = "T_" + Math.floor(Math.random() * 1000000);
+            document.getElementById('order-id').innerText = transaction_id;
+            
+            const total = parseFloat(sessionStorage.getItem('order_total') || 0);
+            const tax = parseFloat(sessionStorage.getItem('order_tax') || 0);
+            const shipping = parseFloat(sessionStorage.getItem('order_shipping') || 0);
+
+            // Track purchase
+            dataLayer.push({ ecommerce: null });
+            dataLayer.push({
+                event: "purchase",
+                ecommerce: {
+                    transaction_id: transaction_id,
+                    value: total,
+                    tax: tax,
+                    shipping: shipping,
+                    currency: "USD",
+                    items: formatGa4Items(cart)
+                }
+            });
+
+            // Clear the cart
+            clearCart();
+        } else {
+            document.getElementById('order-id').innerText = "N/A";
+        }
+    </script>
+</body>
+</html>
